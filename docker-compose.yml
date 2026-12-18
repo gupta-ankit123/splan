@@ -1,0 +1,38 @@
+# MVP infrastructure: just the datastores. Everything else runs as Node
+# processes via `pnpm dev`. Observability (Grafana/Loki/Tempo) and MinIO/
+# Keycloak are introduced in later phases — see docs/01-architecture.md.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: studypath-postgres
+    environment:
+      POSTGRES_USER: studypath
+      POSTGRES_PASSWORD: studypath
+      POSTGRES_DB: studypath
+    ports:
+      - "5432:5432"
+    volumes:
+      - studypath-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studypath -d studypath"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: studypath-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - studypath-redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  studypath-pgdata:
+  studypath-redisdata:
