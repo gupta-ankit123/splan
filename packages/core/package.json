@@ -1,0 +1,33 @@
+{
+  "name": "@studypath/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./paths": "./src/paths/index.ts",
+    "./resources": "./src/resources/index.ts",
+    "./analysis": "./src/analysis/index.ts",
+    "./scheduling": "./src/scheduling/index.ts",
+    "./study": "./src/study/index.ts",
+    "./progress": "./src/progress/index.ts",
+    "./shared": "./src/shared/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo 'lint: core (noop placeholder)'"
+  },
+  "dependencies": {
+    "@studypath/ai": "workspace:*",
+    "@studypath/contracts": "workspace:*",
+    "@studypath/db": "workspace:*",
+    "drizzle-orm": "^0.38.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
