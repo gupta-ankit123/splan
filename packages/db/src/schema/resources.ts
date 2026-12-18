@@ -20,6 +20,7 @@ export const resources = resourcesSchema.table(
     kind: text('kind').notNull(), // youtube | article | pdf | text
     sourceUrl: text('source_url'),
     storageKey: text('storage_key'), // for pdf (StorageProvider key)
+    rawText: text('raw_text'), // pasted text (kind=text) or paste fallback (FR-3.6)
     title: text('title'),
     status: text('status').notNull().default('pending'),
     failureReason: text('failure_reason'),

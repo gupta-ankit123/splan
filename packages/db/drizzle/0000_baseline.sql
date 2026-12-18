@@ -62,6 +62,7 @@ CREATE TABLE resources.resources (
   kind            text NOT NULL,
   source_url      text,
   storage_key     text,
+  raw_text        text,
   title           text,
   status          text NOT NULL DEFAULT 'pending',
   failure_reason  text,
