@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import { AnalyseOutput, type AnalyseInput } from '@studypath/contracts';
 import { AiError, type AiProvider, type AnalyseResult } from './provider.js';
 import {
@@ -10,16 +10,55 @@ import {
 
 export interface ClaudeOptions {
   apiKey?: string;
-  /** Model for the reduction/analysis step (stronger). */
   model?: string;
   maxTokens?: number;
 }
 
 /**
+ * JSON Schema handed to the Messages API structured-outputs feature. The API
+ * guarantees the response matches this shape; we then re-validate with the
+ * canonical zod `AnalyseOutput` (defense in depth, and the authoritative
+ * contract). Kept in step with packages/contracts/src/analysis.ts.
+ */
+const ANALYSE_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    resourceTitle: { type: 'string' },
+    topics: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          ref: { type: 'string' },
+          title: { type: 'string' },
+          summary: { type: 'string' },
+          difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'] },
+          estimateMinutes: { type: 'integer' },
+          parentRef: { type: ['string', 'null'] },
+          prerequisiteRefs: { type: 'array', items: { type: 'string' } },
+          sourceRange: {
+            type: 'object',
+            properties: {
+              unit: { type: 'string', enum: ['seconds', 'chars', 'pages'] },
+              start: { type: 'integer' },
+              end: { type: 'integer' },
+            },
+            required: ['unit', 'start', 'end'],
+            additionalProperties: false,
+          },
+        },
+        required: ['ref', 'title', 'difficulty', 'estimateMinutes', 'parentRef', 'prerequisiteRefs'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['topics'],
+  additionalProperties: false,
+} as const;
+
+/**
  * Real Claude provider (ADR-0006). Uses the Messages API structured-outputs
- * feature (`messages.parse` + `zodOutputFormat`) so the response is guaranteed
- * to match AnalyseOutput — this is how we meet FR-4.2 at the source. The core
- * pipeline still re-validates and records the run.
+ * feature so the response is guaranteed-parseable JSON (FR-4.2 at the source).
  */
 export class ClaudeAiProvider implements AiProvider {
   readonly name = 'claude';
@@ -51,17 +90,21 @@ export class ClaudeAiProvider implements AiProvider {
             }),
           },
         ],
-        output_config: { format: zodOutputFormat(AnalyseOutput) },
+        output_config: { format: jsonSchemaOutputFormat(ANALYSE_JSON_SCHEMA) },
       });
 
       if (response.stop_reason === 'refusal') {
         throw new AiError('Claude refused the analysis request');
       }
-      const parsed = response.parsed_output;
-      if (!parsed) throw new AiError('Claude returned no parseable output');
+
+      // Authoritative validation against the canonical contract.
+      const result = AnalyseOutput.safeParse(response.parsed_output);
+      if (!result.success) {
+        throw new AiError('Claude output failed AnalyseOutput validation', result.error.format());
+      }
 
       return {
-        output: parsed,
+        output: result.data,
         usage: {
           model: this.model,
           promptVersion: EXTRACT_PROMPT_VERSION,

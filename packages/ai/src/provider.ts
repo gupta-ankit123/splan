@@ -25,11 +25,10 @@ export interface AiProvider {
 }
 
 export class AiError extends Error {
-  constructor(
-    message: string,
-    readonly cause?: unknown,
-  ) {
+  readonly reason?: unknown;
+  constructor(message: string, reason?: unknown) {
     super(message);
     this.name = 'AiError';
+    this.reason = reason;
   }
 }
