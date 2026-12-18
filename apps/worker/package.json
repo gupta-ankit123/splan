@@ -1,0 +1,23 @@
+{
+  "name": "@studypath/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'lint: worker (noop placeholder)'"
+  },
+  "dependencies": {
+    "@studypath/core": "workspace:*",
+    "@studypath/db": "workspace:*",
+    "@studypath/queue": "workspace:*",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
