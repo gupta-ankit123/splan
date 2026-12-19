@@ -12,12 +12,15 @@ export function PlanPanel({ pathId, tick }: { pathId: string; tick: number }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [p, t] = await Promise.all([
-      api<PlanRun | null>(`/api/paths/${pathId}/plan`),
+    const [raw, t] = await Promise.all([
+      api<PlanRun | { planRun: PlanRun } | null>(`/api/paths/${pathId}/plan`),
       api<Task[]>(`/api/paths/${pathId}/tasks`),
     ]);
-    setPlan(p);
-    setTasks(t);
+    // Tolerate either a PlanRun or a { planRun, tasks } wrapper.
+    const normalized =
+      raw && typeof raw === 'object' && 'planRun' in raw ? raw.planRun : (raw as PlanRun | null);
+    setPlan(normalized ?? null);
+    setTasks(Array.isArray(t) ? t : []);
   }, [pathId]);
 
   useEffect(() => {
@@ -77,9 +80,10 @@ export function PlanPanel({ pathId, tick }: { pathId: string; tick: number }) {
             </div>
           ) : (
             <div className="notice notice-warn">
-              <strong>Tight fit:</strong> about {plan.overflowMinutes} min fall past your deadline.
+              <strong>Tight fit:</strong> about {plan.overflowMinutes ?? 0} min fall past your
+              deadline.
               <ul style={{ margin: '6px 0 0 18px' }}>
-                {plan.report.map((o, i) => (
+                {(plan.report ?? []).map((o, i) => (
                   <li key={i}>{o.message}</li>
                 ))}
               </ul>
